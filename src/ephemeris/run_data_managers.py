@@ -372,6 +372,29 @@ def _parser():
         "--data-manager-mode", "--data_manager_mode", choices=["bundle", "populate", "dry_run"], default="populate"
     )
     parser.add_argument("--history-name", default=None)
+    parser.add_argument(
+        "--max-get-retries",
+        "--max_get_retries",
+        type=int,
+        default=5,
+        help="Maximum number of attempts for GET requests to Galaxy "
+        "(e.g., polling job status). Default: 5",
+    )
+    parser.add_argument(
+        "--get-retry-delay",
+        "--get_retry_delay",
+        type=float,
+        default=10.0,
+        help="Seconds to wait between retried GET requests. Default: 10.0",
+    )
+    parser.add_argument(
+        "--request-timeout",
+        "--request_timeout",
+        type=float,
+        default=None,
+        help="Timeout in seconds for individual HTTP requests to Galaxy. "
+        "Default: no timeout",
+    )
     return parser
 
 
@@ -385,6 +408,10 @@ def main(argv=None):
     else:
         log.setLevel(logging.INFO)
     gi = get_galaxy_connection(args, file=args.config, log=log, login_required=True)
+    gi.max_get_attempts = args.max_get_retries
+    gi.get_retry_delay = args.get_retry_delay
+    if args.request_timeout is not None:
+        gi.timeout = args.request_timeout
     config = load_yaml_file(args.config)
     data_managers = DataManagers(gi, config)
     data_managers.run(
